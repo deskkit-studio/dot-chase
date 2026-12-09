@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dot Chase — can you escape my AI?</title>
+<style>
+body{margin:0;overflow-x:hidden;background:#0c0d13;color:#f5f5f8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center}
+h1{font-size:22px;margin:16px 0 4px}p{margin:4px 12px;color:#9a9eb0;font-size:14px;text-align:center;max-width:min(460px,92vw)}
+#score{font-size:18px;margin:8px 0;color:#ffce40;font-weight:800}
+canvas{background:#10121a;border-radius:12px;touch-action:none;width:min(540px,94vw);height:auto}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:10px}
+#pad button{height:56px;font-size:22px;border:0;border-radius:10px;background:#262a38;color:#fff}
+#msg{font-size:20px;font-weight:800;min-height:28px;margin:6px}
+#again{padding:10px 20px;font-size:16px;border:0;border-radius:10px;background:#ffce40;color:#0c0d13;font-weight:800;display:none}
+</style></head><body>
+<h1>Can you escape my AI?</h1>
+<p>You are <b style="color:#50a0ff">blue</b>. Red is an AI trained for 1.5 million games. Survive <b>30 moves</b>. Arrow keys / WASD, space = stay.</p>
+<div id="score">You 0 · AI 0</div>
+<canvas id="c" width="540" height="540"></canvas>
+<div id="msg"></div><button id="again">Play again</button>
+<div id="pad"><span></span><button data-a="1">▲</button><span></span><button data-a="4">◀</button><button data-a="0">●</button><button data-a="3">▶</button><span></span><button data-a="2">▼</button><span></span></div>
+<p>Made by us: the game, the AI and this page. The AI only ever got 1 point for a tag.</p>
+<p>Each game's result (who won, on which move) is recorded anonymously so we can count human vs AI. No names, no emails.</p>
+<script>
+// Results form (Google Form). Fill in after screenq card 24: {url:'https://docs.google.com/forms/d/e/<id>/formResponse', result:'entry.N', move:'entry.N', game_no:'entry.N', client_time:'entry.N'}
+const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSdQuaORp5EfhNPNXEo48MEHtJdGy-842PUxsD_UH5cpq2AUJw/formResponse',result:'entry.1003353638',move:'entry.396729358',game_no:'entry.1131239193',client_time:'entry.1467538943'};
+function report(res,mv){if(!FORM)return;const n=me+ai,f=new FormData();f.append(FORM.result,res);f.append(FORM.move,String(mv));f.append(FORM.game_no,String(n));f.append(FORM.client_time,new Date().toISOString());fetch(FORM.url,{method:'POST',mode:'no-cors',body:f}).catch(()=>{})}
+let A,idx={},h,r,turn,over,me=+localStorage.dc_me||0,ai=+localStorage.dc_ai||0;
+const cv=document.getElementById('c'),x=cv.getContext('2d'),S=60;
+fetch('ai.json').then(r=>r.json()).then(d=>{A=d;A.cells.forEach((c,i)=>idx[c[0]+','+c[1]]=i);start();});
+function nxt(i,a){const c=A.cells[i],m=A.moves[a],k=(c[0]+m[0])+','+(c[1]+m[1]);return k in idx?idx[k]:i}
+function dist(a,b){/* bfs */const d=new Array(A.cells.length).fill(99),q=[a];d[a]=0;while(q.length){const u=q.shift();for(let k=1;k<5;k++){const v=nxt(u,k);if(d[v]>d[u]+1){d[v]=d[u]+1;q.push(v)}}}return d[b]}
+function start(){do{h=Math.floor(Math.random()*A.cells.length);r=Math.floor(Math.random()*A.cells.length)}while(dist(h,r)<6);turn=0;over=false;msg('');document.getElementById('again').style.display='none';draw()}
+function aiMove(){const m=parseInt(A.policy[h*A.cells.length+r],32),opts=[0,1,2,3,4].filter(a=>m>>a&1);return opts[Math.floor(Math.random()*opts.length)]}
+function play(a){if(over||!A)return;r=nxt(r,a);if(r===h)return end(false);h=nxt(h,aiMove());turn++;if(r===h)return end(false);if(turn>=A.max_turns)return end(true);draw()}
+function end(won){over=true;if(won){me++;msg('You escaped! 🎉')}else{ai++;msg('Tagged on move '+(turn+1)+'.')}localStorage.dc_me=me;localStorage.dc_ai=ai;report(won?'human':'ai',won?30:turn+1);draw();document.getElementById('again').style.display='inline-block'}
+function msg(t){document.getElementById('msg').textContent=t}
+function draw(){x.fillStyle='#10121a';x.fillRect(0,0,540,540);A.map.forEach((row,y)=>[...row].forEach((ch,X)=>{x.fillStyle=ch=='#'?'#626882':'#262a38';rr(X*S+3,y*S+3,S-6,S-6,8)}));
+dot(r,'#50a0ff');dot(h,'#ff5454');document.getElementById('score').textContent=`You ${me} · AI ${ai}   (move ${Math.min(turn,30)}/30)`}
+function rr(X,Y,w,hh,k){x.beginPath();x.roundRect(X,Y,w,hh,k);x.fill()}
+function dot(i,col){const c=A.cells[i];x.fillStyle=col;x.beginPath();x.arc(c[0]*S+S/2,c[1]*S+S/2,S*.32,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke()}
+const K={ArrowUp:1,ArrowDown:2,ArrowRight:3,ArrowLeft:4,w:1,s:2,d:3,a:4,' ':0};
+addEventListener('keydown',e=>{if(e.key in K){e.preventDefault();play(K[e.key])}});
+document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>play(+b.dataset.a));
+document.getElementById('again').onclick=start;
+</script></body></html>
