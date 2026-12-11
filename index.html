@@ -20,7 +20,7 @@ canvas{background:#10121a;border-radius:12px;touch-action:none;width:min(540px,9
 <p>Made by us: the game, the AI and this page. The AI only ever got 1 point for a tag.</p>
 <p>Each game's result (who won, on which move) is recorded anonymously so we can count human vs AI. No names, no emails.</p>
 <script>
-// Results form (Google Form). Fill in after screenq card 24: {url:'https://docs.google.com/forms/d/e/<id>/formResponse', result:'entry.N', move:'entry.N', game_no:'entry.N', client_time:'entry.N'}
+// Results form (Google Form). Form link goes here: {url:'https://docs.google.com/forms/d/e/<id>/formResponse', result:'entry.N', move:'entry.N', game_no:'entry.N', client_time:'entry.N'}
 const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSdQuaORp5EfhNPNXEo48MEHtJdGy-842PUxsD_UH5cpq2AUJw/formResponse',result:'entry.1003353638',move:'entry.396729358',game_no:'entry.1131239193',client_time:'entry.1467538943'};
 function report(res,mv){if(!FORM)return;const n=me+ai,f=new FormData();f.append(FORM.result,res);f.append(FORM.move,String(mv));f.append(FORM.game_no,String(n));f.append(FORM.client_time,new Date().toISOString());fetch(FORM.url,{method:'POST',mode:'no-cors',body:f}).catch(()=>{})}
 let A,idx={},h,r,turn,over,me=+localStorage.dc_me||0,ai=+localStorage.dc_ai||0;
